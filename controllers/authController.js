@@ -334,9 +334,10 @@ authenticate: async function (req, res) {
       res.status(500).json({
         success: false,
         message: "Error interno del servidor",
-      });
+      });cd 
     }
   },
+  
 
   // Middleware de autenticación (opcional, para usar en rutas)
   authenticateToken: function (req, res, next) {

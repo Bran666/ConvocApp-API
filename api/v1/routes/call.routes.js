@@ -16,5 +16,6 @@ router.get('/:id', callController.getCallById);
 router.post('/', upload.single("image"), callController.createCall);
 router.put('/:id', upload.single("image"), callController.updateCall);
 router.delete('/:id', callController.deleteCall);
+router.post("/:id/click", callController.registerClick);
 
 module.exports = router;

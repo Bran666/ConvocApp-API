@@ -1,4 +1,4 @@
-// Enlazamos el servicio (capa) de convocatorias
+const db = require("../models");        // ← OBLIGATORIO
 const callService = require("../services/callService");
 
 const getAllCalls = async (req, res) => {
@@ -67,11 +67,10 @@ const createCall = async (req, res) => {
       clickCount
     } = req.body;
 
-    // si viene archivo de imagen
     let imageUrl = req.body.imageUrl || null;
+
     if (req.file) {
-      // ⚡ aquí decides si guardas en disco o BD
-      imageUrl = `/uploads/${req.file.originalname}`;
+      imageUrl = `/uploads/${req.file.filename}`; // ← CORREGIDO
     }
 
     if (!title || !lineId || !institutionId) {
@@ -141,8 +140,9 @@ const updateCall = async (req, res) => {
     } = req.body;
 
     let imageUrl = req.body.imageUrl || null;
+
     if (req.file) {
-      imageUrl = `/uploads/${req.file.originalname}`;
+      imageUrl = `/uploads/${req.file.filename}`; // ← CORREGIDO
     }
 
     const updatedCall = await callService.updateCall(
@@ -186,6 +186,41 @@ const updateCall = async (req, res) => {
   }
 };
 
+const registerClick = async (req, res) => {
+  try {
+    const callId = parseInt(req.params.id, 10);
+
+    if (isNaN(callId)) {
+      return res.status(400).json({
+        status: "Error",
+        message: "ID inválido"
+      });
+    }
+
+    const call = await db.Call.findByPk(callId);
+    if (!call) {
+      return res.status(404).json({
+        status: "Error",
+        message: "Convocatoria no encontrada"
+      });
+    }
+
+    await call.increment("clickCount");
+
+    return res.status(200).json({
+      status: "Ok",
+      message: "Click registrado",
+      clickCount: call.clickCount + 1
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      status: "Error",
+      message: "Error registrando click: " + error.message
+    });
+  }
+};
+
 const deleteCall = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -212,7 +247,7 @@ const deleteCall = async (req, res) => {
     if (error.name === "SequelizeForeignKeyConstraintError") {
       return res.status(400).json({
         status: "Error",
-        message: "No se puede eliminar la convocatoria porque está asociada a otros registros (ej: favoritos)"
+        message: "No se puede eliminar la convocatoria porque está asociada a otros registros"
       });
     }
     res.status(500).json({
@@ -227,5 +262,6 @@ module.exports = {
   getCallById,
   createCall,
   updateCall,
+  registerClick,
   deleteCall,
 };
